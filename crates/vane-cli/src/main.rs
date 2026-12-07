@@ -234,20 +234,40 @@ fn run_simulation(
 }
 
 fn generate_airfoil(code: &str, chord: f64, aoa: f64, points: usize) {
+    let naca = match parse_naca4(code, chord, aoa) {
+        Ok(naca) => naca,
+        Err(msg) => {
+            eprintln!("error: {}", msg);
+            std::process::exit(2);
+        }
+    };
+
     println!("{}", "=== vane: Airfoil Coordinate Generator ===".bold().cyan());
     println!("NACA Code: {}, Chord: {:.1}, AoA: {:.1} deg, Points: {}", code, chord, aoa, points);
 
-    let naca = match code {
-        "0012" => Naca4::naca0012(chord, aoa),
-        "2412" => Naca4::naca2412(chord, aoa),
-        "4415" => Naca4::naca4415(chord, aoa),
-        _ => Naca4::naca0012(chord, aoa),
-    };
-
+    // generate_coordinates clamps the station count (minimum 10), so index the
+    // returned arrays rather than the requested point count.
     let coords = naca.generate_coordinates(points);
+    let last = coords.x_upper.len() - 1;
     println!("Generated {} surface coordinate pairs.", coords.x_upper.len());
     println!("Leading edge:  x={:.4}, y={:.4}", coords.x_upper[0], coords.y_upper[0]);
-    println!("Trailing edge: x={:.4}, y={:.4}", coords.x_upper[points - 1], coords.y_upper[points - 1]);
+    println!("Trailing edge: x={:.4}, y={:.4}", coords.x_upper[last], coords.y_upper[last]);
+}
+
+/// Parse a NACA 4-digit designation such as "2412" (2% camber at 40% chord, 12% thick).
+fn parse_naca4(code: &str, chord: f64, aoa: f64) -> Result<Naca4, String> {
+    let digits: Vec<u32> = code.chars().filter_map(|c| c.to_digit(10)).collect();
+    if code.len() != 4 || digits.len() != 4 {
+        return Err(format!("invalid NACA 4-digit code '{}': expected four digits, e.g. 0012 or 2412", code));
+    }
+    let (m, p, t) = (digits[0], digits[1], digits[2] * 10 + digits[3]);
+    if m > 0 && p == 0 {
+        return Err(format!("invalid NACA 4-digit code '{}': a cambered section needs a non-zero camber position (second digit)", code));
+    }
+    if t == 0 {
+        return Err(format!("invalid NACA 4-digit code '{}': thickness (last two digits) must be non-zero", code));
+    }
+    Ok(Naca4::new(m, p, t, chord, aoa))
 }
 
 fn benchmark_mlups(nx: usize, ny: usize, steps: usize) {
