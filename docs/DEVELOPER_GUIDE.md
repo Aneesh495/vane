@@ -112,7 +112,7 @@ Outputs:
 
 ### Absolute Zero Em Dash Rule
 To preserve pristine typography across all operating systems, terminals, and compilers:
-- **Never use em dashes (`—`) or en dashes (`–`) anywhere in comments, docstrings, documentation, markdown, or code strings.**
+- **Never use em dashes (U+2014) or en dashes (U+2013) anywhere in comments, docstrings, documentation, markdown, or code strings.** `scripts/verify_no_em_dash.sh` enforces this, so the guide names them by code point rather than including them.
 - Use hyphens (`-`), colons (`:`), or parentheses for separation.
 - Always run `./scripts/verify_no_em_dash.sh` before committing changes.
 
