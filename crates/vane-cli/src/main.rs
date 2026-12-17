@@ -107,7 +107,9 @@ fn main() {
             vtk,
             csv,
         } => {
-            run_simulation(chord, aoa, u_inf, steps, vtk, csv);
+            if !run_simulation(chord, aoa, u_inf, steps, vtk, csv) {
+                std::process::exit(1);
+            }
         }
         Commands::Airfoil {
             code,
@@ -133,7 +135,7 @@ fn run_simulation(
     steps: usize,
     vtk_path: Option<PathBuf>,
     csv_path: Option<PathBuf>,
-) {
+) -> bool {
     println!("{}", "=== vane: Aerodynamic Simulation Workstation ===".bold().cyan());
     println!(
         "Configuration: NACA 0012, chord={:.1}, aoa={:.1} deg, u_inf={:.3}, steps={}",
@@ -192,6 +194,8 @@ fn run_simulation(
         println!("  Throughput:                    {:.2} MLUPS", mlups);
     }
 
+    let mut exported = true;
+
     // Export VTK file if requested
     if let Some(path) = vtk_path {
         println!("Exporting ParaView VTK file to: {:?}", path);
@@ -213,6 +217,7 @@ fn run_simulation(
         let vort = compute_vorticity(&ux, &uy, nx, ny);
         if let Err(e) = export_vti(&path, nx, ny, &rho, &ux, &uy, &vort, &mask) {
             eprintln!("Failed to export VTK: {}", e);
+            exported = false;
         } else {
             println!("{}", "VTK export complete.".green());
         }
@@ -227,10 +232,13 @@ fn run_simulation(
         }
         if let Err(e) = logger.export_csv(&path) {
             eprintln!("Failed to export CSV: {}", e);
+            exported = false;
         } else {
             println!("{}", "CSV telemetry export complete.".green());
         }
     }
+
+    exported
 }
 
 fn generate_airfoil(code: &str, chord: f64, aoa: f64, points: usize) {
