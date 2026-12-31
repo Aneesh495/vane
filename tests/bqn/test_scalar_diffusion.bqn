@@ -46,3 +46,46 @@ constant ← 4‿3 ⥊ 2.5
 "negative steps are rejected" ! 1 = ({1‿1‿0.125‿¯1 d.RunPeriodic 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) rect
 "zero spacing is rejected" ! 1 = ({0‿1‿0.125 d.PeriodicStep 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) rect
 •Out "Native scalar diffusion: 512 binary grids, 1024 independent state comparisons, conservation and bounds passed"
+
+# Independent periodic Fourier eigenvalue and energy oracle. No stencil
+# operation is reused to derive the predicted analytic eigenmodes.
+pi ← 3.141592653589793
+Mode ← {
+  ⟨ny,nx,ky,kx⟩ ← 𝕩
+  Cell ← {
+    y ← ⌊𝕩÷nx
+    x ← nx|𝕩
+    •math.Cos (2×pi) × (ky×y÷ny) + kx×x÷nx
+  }
+  ny‿nx ⥊ Cell¨ ↕ny×nx
+}
+CheckMode ← {
+  ⟨ny,nx,ky,kx,dy,dx,alpha,steps⟩ ← 𝕩
+  field ← Mode ny‿nx‿ky‿kx
+  sy ← •math.Sin pi×ky÷ny
+  sx ← •math.Sin pi×kx÷nx
+  eigen ← 1 - (4×alpha) × (((sy×sy)÷(dy×dy)) + (sx×sx)÷(dx×dx))
+  ⟨final,rows⟩ ← dy‿dx‿alpha‿steps d.RunPeriodicWithDiagnostics field
+  "one diagnostic row per state" ! (steps+1) = ≠rows
+  "trace agrees with direct result" ! final ≡ dy‿dx‿alpha‿steps d.RunPeriodic field
+  factor ← ×´ steps ⥊ eigen
+  "analytic eigenmode final" ! 0.00000000001 ≥ ⌈´ |⥊ final - factor×field
+  energy ← +´ (⥊field) × ⥊field
+  mass ← +´⥊field
+  CheckRow ← {
+    step ← 𝕩
+    ⟨total,squares,low,high⟩ ← step ⊑ rows
+    scale ← ×´ step ⥊ eigen
+    "trace mass" ! 0.00000000001 ≥ |total-mass
+    "trace analytic energy" ! 0.00000000001 ≥ |squares-energy×scale×scale
+    "trace values bounded" ! (low ≥ (⌊´⥊field)-0.00000000001) ∧ high ≤ (⌈´⥊field)+0.00000000001
+    1
+  }
+  "all trace diagnostics" ! ∧´ CheckRow¨ ↕steps+1
+  1
+}
+modes ← ⟨4‿4‿1‿0‿1‿1‿0.125‿8, 3‿5‿1‿2‿2‿3‿0.5‿8, 4‿6‿2‿3‿1‿1‿0.25‿8, 1‿7‿0‿2‿1‿1‿0.125‿8, 3‿5‿0‿0‿1‿1‿0.125‿8, 3‿5‿1‿2‿1‿1‿0.125‿0⟩
+"periodic analytic Fourier modes" ! ∧´ CheckMode¨ modes
+"overlong diagnostic trace is rejected" ! 1 = ({1‿1‿0.125‿65 d.RunPeriodicWithDiagnostics 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) rect
+"unbounded diagnostic values are rejected" ! 1 = ({1‿1‿0.125‿1 d.RunPeriodicWithDiagnostics 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) (1‿1 ⥊ 1000001)
+•Out "Native scalar diagnostics: 6 analytic Fourier modes and 46 state diagnostics passed"
