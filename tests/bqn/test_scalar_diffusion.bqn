@@ -41,7 +41,8 @@ row ← 1‿5 ⥊ ↕5
 "single row literal agreement" ! (1‿1‿0.125 d.PeriodicStep row) ≡ Literal row
 constant ← 4‿3 ⥊ 2.5
 "anisotropic constant field" ! constant ≡ 2‿3‿0.5‿4 d.RunPeriodic constant
-"unstable coefficient is rejected" ! 1 = ({1‿1‿0.26 d.PeriodicStep 𝕩 ⋄ 0}⎊1˙) rect
-"negative steps are rejected" ! 1 = ({1‿1‿0.125‿¯1 d.RunPeriodic 𝕩 ⋄ 0}⎊1˙) rect
-"zero spacing is rejected" ! 1 = ({0‿1‿0.125 d.PeriodicStep 𝕩 ⋄ 0}⎊1˙) rect
+"catch handler control" ! 1 = ({"forced error" ! 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) 0
+"unstable coefficient is rejected" ! 1 = ({1‿1‿0.26 d.PeriodicStep 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) rect
+"negative steps are rejected" ! 1 = ({1‿1‿0.125‿¯1 d.RunPeriodic 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) rect
+"zero spacing is rejected" ! 1 = ({0‿1‿0.125 d.PeriodicStep 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) rect
 •Out "Native scalar diffusion: 512 binary grids, 1024 independent state comparisons, conservation and bounds passed"
