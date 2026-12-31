@@ -28,3 +28,7 @@ python3 scripts/verify_scalar_cli.py /path/to/BQN --wrapper bin/vane-scalar
 ```
 
 The archive contains only this scalar module and its direct source dependencies, runner, verification programs and this guide. It does not include coupled fluid models, a CBQN distribution or a versioned GitHub release.
+
+## Native diagnostics API
+
+`RunPeriodicWithDiagnostics` in the scalar module returns the final field and a diagnostic row for every state including step zero. Each row contains the total, sum of squares, minimum and maximum. The trace is bounded to 32 cells per axis, 64 steps and finite values with absolute magnitude at most 1,000,000. The standard suite compares six periodic Fourier modes against their analytic discrete eigenvalues and checks each trace's mass, energy and bounds. The scalar input/output CLI is unchanged.
