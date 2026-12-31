@@ -1,5 +1,6 @@
 """Independent process-level oracle for the bounded BQN scalar runner."""
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -21,20 +22,21 @@ def literal_step(field, rows, cols, alpha):
     return out
 
 
-def run(binary, args, cwd):
+def run(binary, args, cwd, wrapper=None):
+    command = [str(wrapper)] if wrapper else [str(binary), str(SOURCE)]
     return subprocess.run(
-        [str(binary), str(SOURCE), *[str(x) for x in args]],
-        cwd=cwd, capture_output=True, text=True, timeout=20,
+        [*command, *[str(x) for x in args]],
+        cwd=cwd, env={**os.environ, "BQN": str(binary)}, capture_output=True, text=True, timeout=20,
     )
 
 
-def verify(binary, cwd):
+def verify(binary, cwd, wrapper=None):
     cases = 0
     compared = 0
     for rows, cols in [(1, 1), (1, 7), (7, 1), (2, 5), (5, 2), (3, 4), (8, 8)]:
         field = [((i * 17 + 3) % 19 - 9) / 4 for i in range(rows * cols)]
         for steps, alpha in [(0, 0.125), (1, 0.125), (8, 0.125), (4, 0.25), (64, 0.0625)]:
-            proc = run(binary, [rows, cols, steps, alpha, *field], cwd)
+            proc = run(binary, [rows, cols, steps, alpha, *field], cwd, wrapper)
             if proc.returncode:
                 raise AssertionError(f"native CLI rejected valid fixture {rows}x{cols}: {proc.stderr}")
             lines = proc.stdout.splitlines()
@@ -62,7 +64,7 @@ def verify(binary, cwd):
         [1, 1, 1, .125, "not-a-number"], [1, 1, 1, .125, 1000001],
     ]
     for args in invalid:
-        proc = run(binary, args, cwd)
+        proc = run(binary, args, cwd, wrapper)
         if proc.returncode == 0 or "VANE-SCALAR-1" in proc.stdout:
             raise AssertionError(f"invalid fixture accepted: {args!r}")
     print(f"Native scalar CLI: {cases} processes, {compared} independent cell comparisons, {len(invalid)} rejected inputs")
@@ -70,7 +72,10 @@ def verify(binary, cwd):
 
 if __name__ == "__main__":
     binary = Path(sys.argv[1]).resolve()
+    wrapper = Path(sys.argv[3]).resolve() if len(sys.argv) == 4 and sys.argv[2] == "--wrapper" else None
+    if len(sys.argv) != 2 and wrapper is None:
+        raise SystemExit("usage: verify_scalar_cli.py BQN [--wrapper PATH]")
     # Process working directory is intentionally independent of the source directory.
     from tempfile import TemporaryDirectory
     with TemporaryDirectory(prefix="vane-scalar-cli-") as cwd:
-        verify(binary, cwd)
+        verify(binary, cwd, wrapper)

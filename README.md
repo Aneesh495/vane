@@ -91,6 +91,10 @@
 
 ---
 
+## Verified native scalar reference
+
+The bounded BQN scalar diffusion CLI and its independent process-level verification are documented in [docs/SCALAR_CLI.md](docs/SCALAR_CLI.md). This is a separate source-only reference for periodic scalar grids, not evidence for the full coupled solver.
+
 ## Quickstart
 
 ### 1. Terminal Workstation (`vane-cli`)

@@ -42,3 +42,29 @@ jobs:
           "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_scalar_diffusion.bqn
       - name: Verify the bounded native scalar CLI from another directory
         run: python3 scripts/verify_scalar_cli.py "$RUNNER_TEMP/cbqn/BQN"
+      - name: Verify deterministic detached scalar source and installed runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime="$RUNNER_TEMP/cbqn/BQN"
+          python3 scripts/package_scalar_source.py "$RUNNER_TEMP/vane-scalar-a.tar"
+          python3 scripts/package_scalar_source.py "$RUNNER_TEMP/vane-scalar-b.tar"
+          cmp "$RUNNER_TEMP/vane-scalar-a.tar" "$RUNNER_TEMP/vane-scalar-b.tar"
+          mkdir "$RUNNER_TEMP/vane-scalar-detached"
+          tar -xf "$RUNNER_TEMP/vane-scalar-a.tar" -C "$RUNNER_TEMP/vane-scalar-detached"
+          (
+            cd "$RUNNER_TEMP/vane-scalar-detached"
+            sha256sum -c MANIFEST.sha256
+            "$runtime" tests/bqn/test_tensor_native.bqn
+            "$runtime" tests/bqn/test_stencil_native.bqn
+            "$runtime" tests/bqn/test_scalar_diffusion.bqn
+            python3 scripts/verify_scalar_cli.py "$runtime" --wrapper bin/vane-scalar
+            python3 scripts/package_scalar_source.py "$RUNNER_TEMP/vane-scalar-detached.tar"
+          )
+          cmp "$RUNNER_TEMP/vane-scalar-a.tar" "$RUNNER_TEMP/vane-scalar-detached.tar"
+          sha256sum "$RUNNER_TEMP/vane-scalar-a.tar"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vane-scalar-source
+          path: ${{ runner.temp }}/vane-scalar-a.tar
+          if-no-files-found: error
