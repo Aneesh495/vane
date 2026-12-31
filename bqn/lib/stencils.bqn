@@ -17,51 +17,24 @@ Grad2DPeriodic ⇐ {
   ⟨dPhiDx, dPhiDy⟩
 }
 
-# 2D Bounded Gradient: central differences in interior, 1st-order forward/backward at walls
+# Differentiate a leading axis using centered interior and one-sided
+# boundary samples. A singleton axis has zero derivative without division by zero.
+DiffLeading ← {
+  n ← ≠𝕩
+  i ← ↕n
+  low ← 0 ⌈ i - 1
+  high ← (n - 1) ⌊ i + 1
+  span ← 1 ⌈ high - low
+  ((high ⊏ 𝕩) - (low ⊏ 𝕩)) ÷ 𝕨 × span
+}
+
+# 2D Bounded Gradient: central differences in interior, first-order at walls.
 Grad2DBounded ⇐ {
-  # w: [dy, dx]
-  # x: scalar field phi of shape ny x nx
   ⟨dy, dx⟩ ← 𝕨
   phi ← 𝕩
-  ⟨ny, nx⟩ ← ≢phi
-  
-  # Interior periodic stencil
-  ⟨pDx, pDy⟩ ← 𝕨 Grad2DPeriodic phi
-  
-  # Fix boundary columns for dx:
-  # col 0: (phi[y, 1] - phi[y, 0]) / dx
-  # col nx-1: (phi[y, nx-1] - phi[y, nx-2]) / dx
-  col0Dx ← (((1 ⌽˘ phi) - phi) ÷ dx)
-  colLastDx ← ((phi - (¯1 ⌽˘ phi)) ÷ dx)
-  
-  # Fix boundary rows for dy:
-  # row 0: (phi[1, x] - phi[0, x]) / dy
-  # row ny-1: (phi[ny-1, x] - phi[ny-2, x]) / dy
-  row0Dy ← (((1 ⌽ phi) - phi) ÷ dy)
-  rowLastDy ← ((phi - (¯1 ⌽ phi)) ÷ dy)
-  
-  # Composite gradient
-  # Mask for boundaries
-  idxX ← ↕nx
-  idxY ← ↕ny
-  
-  dPhiDx ← {
-    iy ← 𝕩
-    pRow ← iy ⊏ pDx
-    c0Row ← iy ⊏ col0Dx
-    cLRow ← iy ⊏ colLastDx
-    {
-      ix ← 𝕩
-      (ix = 0) ⊑ ⟨((ix = (nx - 1)) ⊑ ⟨ix ⊏ pRow, ix ⊏ cLRow⟩), ix ⊏ c0Row⟩
-    }¨ idxX
-  }¨ idxY
-  
-  dPhiDy ← {
-    iy ← 𝕩
-    (iy = 0) ⊑ ⟨((iy = (ny - 1)) ⊑ ⟨iy ⊏ pDy, iy ⊏ rowLastDy⟩), iy ⊏ row0Dy⟩
-  }¨ idxY
-  
-  ⟨> dPhiDx, > dPhiDy⟩
+  dPhiDx ← ⍉ dx DiffLeading ⍉phi
+  dPhiDy ← dy DiffLeading phi
+  ⟨dPhiDx, dPhiDy⟩
 }
 
 # 2D Divergence of Vector Field: div(u) = du_x/dx + du_y/dy

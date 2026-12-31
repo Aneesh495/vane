@@ -35,6 +35,7 @@ jobs:
           make -C "$cbqn" j=2 FFI=0 REPLXX=0 singeli=0 notui=1 nogit=1 version=b4db324a99d6590d91b9b09bc36847f3254c1543
           test -x "$cbqn/BQN"
           "$cbqn/BQN" --version
-      - name: Execute native tensor contracts
+      - name: Execute native tensor and stencil contracts
         run: |
           "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_tensor_native.bqn
+          "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_stencil_native.bqn
