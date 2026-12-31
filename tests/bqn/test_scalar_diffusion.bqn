@@ -89,3 +89,16 @@ modes ← ⟨4‿4‿1‿0‿1‿1‿0.125‿8, 3‿5‿1‿2‿2‿3‿0.5‿8,
 "overlong diagnostic trace is rejected" ! 1 = ({1‿1‿0.125‿65 d.RunPeriodicWithDiagnostics 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) rect
 "unbounded diagnostic values are rejected" ! 1 = ({1‿1‿0.125‿1 d.RunPeriodicWithDiagnostics 𝕩 ⋄ 0}⎊{𝕩 ⋄ 1}) (1‿1 ⥊ 1000001)
 •Out "Native scalar diagnostics: 6 analytic Fourier modes and 46 state diagnostics passed"
+
+# A stable update must not form unrepresentable Laplacians from finite data.
+big ← 10 ⋆ 308
+wide ← 1‿2 ⥊ big‿(-big)
+"zero coefficient is exact even at extreme field scale" ! wide ≡ 1‿1‿0 d.PeriodicStep wide
+"constant extreme field is conserved" ! (2‿2 ⥊ big) ≡ 1‿1‿0.125 d.PeriodicStep 2‿2 ⥊ big
+"opposite extreme cells diffuse to finite half amplitudes" ! (0.5×wide) ≡ 1‿1‿0.125 d.PeriodicStep wide
+"stability-limit extreme cells cancel" ! (1‿2 ⥊ 0) ≡ 1‿1‿0.25 d.PeriodicStep wide
+tiny ← 10 ⋆ ¯154
+alpha ← 0.125×tiny×tiny
+small ← 1‿2 ⥊ 1‿¯1
+"small finite spacing and coefficient preserve stable weights" ! 0.00000000001 ≥ ⌈´ |⥊ (0.5×small) - tiny‿tiny‿alpha d.PeriodicStep small
+•Out "Extreme scalar diffusion: zero, constant, opposite and tiny-spacing controls passed"

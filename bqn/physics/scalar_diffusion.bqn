@@ -2,6 +2,7 @@
 # Coefficient is the diffusivity-times-step value; this is a scalar reference,
 # not coupled hydrodynamics.
 st ← •Import "../lib/stencils.bqn"
+t ← •Import "../lib/tensor.bqn"
 
 Check ← {
   ⟨dy, dx, alpha⟩ ← 𝕨
@@ -12,13 +13,34 @@ Check ← {
   dx2 ← dx×dx
   "squared spacing must be positive and finite" ! (0 < dy2) ∧ (dy2 < ∞) ∧ (0 < dx2) ∧ dx2 < ∞
   "coefficient must be nonnegative and finite" ! (0 ≤ alpha) ∧ alpha < ∞
-  "explicit diffusion stability limit" ! (alpha × ((2÷dy2) + 2÷dx2)) ≤ 1
+  wy ← alpha÷dy2
+  wx ← alpha÷dx2
+  "explicit diffusion stability limit" ! (2×(wy+wx)) ≤ 1
   1
 }
 
 Update ← {
   ⟨dy, dx, alpha⟩ ← 𝕨
-  𝕩 + alpha × dy‿dx st.Laplacian2D 𝕩
+  dy2 ← dy×dy
+  dx2 ← dx×dx
+  wy ← alpha÷dy2
+  wx ← alpha÷dx2
+  magnitude ← ⌈´|⥊𝕩
+  high ← 10⋆150
+  low ← 10⋆¯150
+  extreme ← (magnitude>high) ∨ (dy2<low) ∨ (dx2<low) ∨ (dy2>high) ∨ dx2>high
+  Ordinary ← { 𝕩 + alpha × dy‿dx st.Laplacian2D 𝕩 }
+  Scaled ← {
+    scale ← 1⌈⌈´|⥊𝕩
+    field ← 𝕩÷scale
+    center ← 0⌈1-2×(wy+wx)
+    vertical ← (¯1‿0 t.Roll2D field) + 1‿0 t.Roll2D field
+    horizontal ← (0‿¯1 t.Roll2D field) + 0‿1 t.Roll2D field
+    next ← (center×field) + (wy×vertical) + wx×horizontal
+    scale × (⌊´⥊field) ⌈ (⌈´⥊field) ⌊ next
+  }
+  Nonzero ← { extreme ◶ ⟨Ordinary,Scaled⟩ 𝕩 }
+  (alpha=0) ◶ ⟨Nonzero,{𝕩}⟩ 𝕩
 }
 
 PeriodicStep ⇐ {
