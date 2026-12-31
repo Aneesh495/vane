@@ -25,8 +25,10 @@ jobs:
           git -C "$cbqn" fetch --depth=1 https://github.com/dzaima/CBQN.git b4db324a99d6590d91b9b09bc36847f3254c1543
           git -C "$cbqn" checkout --detach FETCH_HEAD
           test "$(git -C "$cbqn" rev-parse HEAD)" = 'b4db324a99d6590d91b9b09bc36847f3254c1543'
-          git -C "$cbqn" submodule update --init --depth=1 build/bytecodeSubmodule
+          git -C "$cbqn" submodule update --init --recursive --depth=1
           test "$(git -C "$cbqn/build/bytecodeSubmodule" rev-parse HEAD)" = '156b47caf895f6706811c5c34bbbbaf192b8018b'
+          test "$(git -C "$cbqn/build/singeliSubmodule" rev-parse HEAD)" = '5187ed3aa22a2257b63c04a5498ec756fa6263cb'
+          test "$(git -C "$cbqn/build/replxxSubmodule" rev-parse HEAD)" = '5e3bd870699007b9536d29f60e3a2b0a68ce0a7a'
           make -C "$cbqn" j=2 FFI=0 REPLXX=0 singeli=0 notui=1 nogit=1 version=b4db324a99d6590d91b9b09bc36847f3254c1543
           test -x "$cbqn/BQN"
           "$cbqn/BQN" --version
