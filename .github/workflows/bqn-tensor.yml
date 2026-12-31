@@ -31,4 +31,5 @@ jobs:
           test -x "$cbqn/BQN"
           "$cbqn/BQN" --version
       - name: Execute native tensor contracts
-        run: "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_tensor_native.bqn
+        run: |
+          "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_tensor_native.bqn
