@@ -23,7 +23,7 @@ def literal_step(field, rows, cols, alpha):
 
 def run(binary, args, cwd):
     return subprocess.run(
-        [str(binary), str(SOURCE), *[str(x).replace("-", "¯") for x in args]],
+        [str(binary), str(SOURCE), *[str(x) for x in args]],
         cwd=cwd, capture_output=True, text=True, timeout=20,
     )
 
