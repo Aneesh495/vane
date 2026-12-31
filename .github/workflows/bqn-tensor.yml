@@ -40,3 +40,5 @@ jobs:
           "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_tensor_native.bqn
           "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_stencil_native.bqn
           "$RUNNER_TEMP/cbqn/BQN" tests/bqn/test_scalar_diffusion.bqn
+      - name: Verify the bounded native scalar CLI from another directory
+        run: python3 scripts/verify_scalar_cli.py "$RUNNER_TEMP/cbqn/BQN"
